@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "./bin/itd-open-server",
-    "start": "./bin/itd-open-server",
+    "dev": "chmod +x ./bin/itd-open-server && ./bin/itd-open-server",
+    "start": "chmod +x ./bin/itd-open-server && ./bin/itd-open-server",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",

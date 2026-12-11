@@ -26,7 +26,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android 35 & NDK 27
+      - name: Install Android 35 SDK packages
         run: |
           SDK_BIN=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
           echo "$(dirname "$SDK_BIN"):$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
@@ -34,9 +34,10 @@ jobs:
           "$SDK_BIN" \
             "platform-tools" \
             "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "ndk;27.2.12479018"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+            "build-tools;35.0.0"
+          if [ -n "${ANDROID_NDK_ROOT:-}" ]; then
+            echo "ANDROID_NDK_HOME=$ANDROID_NDK_ROOT" >> "$GITHUB_ENV"
+          fi
 
       - name: Set up Rust toolchain with Android targets
         uses: dtolnay/rust-toolchain@stable
@@ -63,13 +64,13 @@ jobs:
             -t arm64-v8a \
             -t armeabi-v7a \
             -t x86_64 \
-            -p 29 \
+            --platform 29 \
             -o ../android/app/src/main/jniLibs \
             build --release --no-default-features --lib
 
           cargo ndk \
             -t arm64-v8a \
-            -p 29 \
+            --platform 29 \
             build --release --no-default-features --bin itd-open-server
 
           mkdir -p ../dist-artifacts
