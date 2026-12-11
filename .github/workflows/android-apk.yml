@@ -26,13 +26,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android 35 & NDK 27
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager \
+          SDK_BIN=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
+          echo "$(dirname "$SDK_BIN"):$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDK_BIN" --licenses > /dev/null || true
+          "$SDK_BIN" \
+            "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0" \
             "ndk;27.2.12479018"
