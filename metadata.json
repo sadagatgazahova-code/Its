@@ -1,0 +1,6 @@
+{
+  "name": "ИТД — Открытая лента и чаты",
+  "description": "Социальная сеть и открытый мессенджер с входом по почте, своим бэкендом и без подписок.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
