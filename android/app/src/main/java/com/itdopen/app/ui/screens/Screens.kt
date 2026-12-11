@@ -59,20 +59,23 @@ private fun ItdSurfaceCard(
 }
 
 @Composable
-private fun highlightHashtags(text: String) = buildAnnotatedString {
-    val regex = Regex("#[\\p{L}\\p{N}_]{2,32}")
-    var last = 0
-    for (match in regex.findAll(text)) {
-        if (match.range.first > last) {
-            append(text.substring(last, match.range.first))
+private fun highlightHashtags(text: String) = run {
+    val accent = MaterialTheme.colorScheme.primary
+    buildAnnotatedString {
+        val regex = Regex("#[\\p{L}\\p{N}_]{2,32}")
+        var last = 0
+        for (match in regex.findAll(text)) {
+            if (match.range.first > last) {
+                append(text.substring(last, match.range.first))
+            }
+            withStyle(SpanStyle(color = accent, fontWeight = FontWeight.Medium)) {
+                append(match.value)
+            }
+            last = match.range.last + 1
         }
-        withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)) {
-            append(match.value)
+        if (last < text.length) {
+            append(text.substring(last))
         }
-        last = match.range.last + 1
-    }
-    if (last < text.length) {
-        append(text.substring(last))
     }
 }
 
