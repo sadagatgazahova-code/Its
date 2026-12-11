@@ -13,10 +13,8 @@ permissions:
 
 jobs:
   build-android:
-    name: Build Android APK (Kotlin + C++ VoiceEngine + Rust Backend)
+    name: Build Android APK (Kotlin + Rust VoiceEngine + Rust Backend)
     runs-on: ubuntu-latest
-    env:
-      CARGO_TARGET_DIR: ${{ github.workspace }}/rust-target
 
     steps:
       - name: Checkout repository
@@ -28,17 +26,16 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK & NDK
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android 35, NDK 27 & CMake
+      - name: Install Android 35 & NDK 27
         run: |
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager \
             "platforms;android-35" \
             "build-tools;35.0.0" \
-            "ndk;27.2.12479018" \
-            "cmake;3.22.1"
+            "ndk;27.2.12479018"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
       - name: Set up Rust toolchain with Android targets
@@ -52,12 +49,14 @@ jobs:
           workspaces: rust-backend
 
       - name: Install cargo-ndk
-        uses: taiki-e/install-action@cargo-ndk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
 
-      - name: Run Rust Android-backend unit tests
+      - name: Run Rust Android-backend & DSP unit tests
         run: cargo test --manifest-path rust-backend/Cargo.toml --no-default-features
 
-      - name: Build Rust backend JNI libs & standalone Android binary
+      - name: Build Rust backend & VoiceEngine JNI libs + standalone Android binary
         run: |
           cargo ndk \
             --manifest-path rust-backend/Cargo.toml \
@@ -75,7 +74,7 @@ jobs:
             build --release --no-default-features --bin itd-open-server
 
           mkdir -p dist-artifacts
-          cp "$CARGO_TARGET_DIR/aarch64-linux-android/release/itd-open-server" dist-artifacts/itd-open-server-android-arm64
+          cp rust-backend/target/aarch64-linux-android/release/itd-open-server dist-artifacts/itd-open-server-android-arm64
 
       - name: Set up Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v4

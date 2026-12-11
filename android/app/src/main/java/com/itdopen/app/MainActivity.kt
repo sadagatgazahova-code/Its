@@ -79,6 +79,7 @@ private fun ItdOpenRoot(
     var loading by remember { mutableStateOf(false) }
 
     var activeTab by remember { mutableIntStateOf(0) }
+    var feedFilter by remember { mutableStateOf("all") }
     var posts by remember { mutableStateOf<List<PostDto>>(emptyList()) }
     var chats by remember { mutableStateOf<List<ChatSummaryDto>>(emptyList()) }
     var selectedChat by remember { mutableStateOf<ChatSummaryDto?>(null) }
@@ -144,7 +145,7 @@ private fun ItdOpenRoot(
     fun refreshAll() {
         scope.launch {
             runCatching {
-                posts = api.fetchPosts()
+                posts = api.fetchPosts(feedFilter)
                 syncChats()
             }
         }
@@ -267,6 +268,7 @@ private fun ItdOpenRoot(
                 if (activeChat != null) {
                     ChatDetailScreen(
                         chat = activeChat,
+                        currentUserId = currentUser!!.id,
                         messages = messages,
                         isRecording = isMicRecording,
                         onBack = { selectedChat = null },
@@ -320,19 +322,26 @@ private fun ItdOpenRoot(
                     0 -> FeedScreen(
                         posts = posts,
                         currentUserId = currentUser!!.id,
+                        activeFilter = feedFilter,
+                        onSelectFilter = { nextFilter ->
+                            feedFilter = nextFilter
+                            scope.launch {
+                                runCatching { posts = api.fetchPosts(nextFilter) }
+                            }
+                        },
                         onCreatePost = { text ->
                             scope.launch {
-                                runCatching { api.createPost(text); posts = api.fetchPosts() }
+                                runCatching { api.createPost(text); posts = api.fetchPosts(feedFilter) }
                             }
                         },
                         onToggleLike = { id ->
                             scope.launch {
-                                runCatching { api.toggleLike(id); posts = api.fetchPosts() }
+                                runCatching { api.toggleLike(id); posts = api.fetchPosts(feedFilter) }
                             }
                         },
                         onVotePoll = { postId, optId ->
                             scope.launch {
-                                runCatching { api.votePoll(postId, optId); posts = api.fetchPosts() }
+                                runCatching { api.votePoll(postId, optId); posts = api.fetchPosts(feedFilter) }
                             }
                         },
                         onOpenDm = { peerId ->

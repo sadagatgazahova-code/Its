@@ -10,9 +10,10 @@ enum class VoiceEffectPreset(val apiId: String, val labelRu: String) {
 }
 
 object VoiceEngine {
-    init {
-        System.loadLibrary("voiceengine")
-    }
+    val isNativeReady: Boolean = runCatching {
+        System.loadLibrary("itd_backend")
+        true
+    }.getOrDefault(false)
 
     external fun ringMod(samples: FloatArray, sampleRate: Int, carrierHz: Float, mix: Float)
     external fun intercom(samples: FloatArray, sampleRate: Int)
@@ -21,6 +22,7 @@ object VoiceEngine {
     external fun bitCrush(samples: FloatArray, bits: Int, hold: Int)
 
     fun applyPreset(samples: FloatArray, sampleRate: Int, preset: VoiceEffectPreset) {
+        if (!isNativeReady) return
         when (preset) {
             VoiceEffectPreset.ORIGINAL -> Unit
             VoiceEffectPreset.INTERCOM -> intercom(samples, sampleRate)

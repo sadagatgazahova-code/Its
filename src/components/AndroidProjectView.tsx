@@ -39,7 +39,7 @@ export function AndroidProjectView() {
             </h2>
             <p className="mt-0.5 text-xs text-[#5A5D66] dark:text-[#9EA2AE]">
               {meta
-                ? `${meta.packageName} · minSdk ${meta.minSdk} / targetSdk ${meta.targetSdk} · Ktor WS · Room · libvoiceengine.so · libitd_backend.so`
+                ? `${meta.packageName} · minSdk ${meta.minSdk} / targetSdk ${meta.targetSdk} · Ktor WS · Room · libitd_backend.so (Rust Server + Voice FX)`
                 : 'Загрузка структуры проекта...'}
             </p>
           </div>

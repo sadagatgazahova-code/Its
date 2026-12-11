@@ -1,29 +1,80 @@
 package com.itdopen.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.itdopen.app.audio.VoiceEffectPreset
 import com.itdopen.app.data.model.*
+
+@Composable
+private fun ItdSurfaceCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val cardModifier = if (onClick != null) {
+        modifier.clickable(onClick = onClick)
+    } else {
+        modifier
+    }
+    Surface(
+        modifier = cardModifier,
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(content = content)
+    }
+}
+
+@Composable
+private fun highlightHashtags(text: String) = buildAnnotatedString {
+    val regex = Regex("#[\\p{L}\\p{N}_]{2,32}")
+    var last = 0
+    for (match in regex.findAll(text)) {
+        if (match.range.first > last) {
+            append(text.substring(last, match.range.first))
+        }
+        withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)) {
+            append(match.value)
+        }
+        last = match.range.last + 1
+    }
+    if (last < text.length) {
+        append(text.substring(last))
+    }
+}
 
 @Composable
 fun EmailAuthScreen(
@@ -46,111 +97,193 @@ fun EmailAuthScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("ИТД Открытый", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Вход по почте без номера телефона и подписок. Все чаты и Voice FX открыты сразу.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(24.dp))
+        ItdSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("⚡", fontSize = 20.sp, color = Color.White)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("ИТД", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                        Text(
+                            "Открытая лента и чаты без подписок",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
 
-        OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
-            label = { Text("Электронная почта") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(16.dp))
 
-        if (isRegister) {
-            OutlinedTextField(
-                value = displayName,
-                onValueChange = { displayName = it },
-                label = { Text("Имя") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = username,
-                onValueChange = { username = it },
-                label = { Text("Никнейм (без @)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(12.dp))
-        }
+                // Mode switcher pill matching AuthModal.tsx
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    listOf(false to "Войти", true to "Создать аккаунт").forEach { (regMode, title) ->
+                        val active = isRegister == regMode
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(38.dp)
+                                .clickable { isRegister = regMode },
+                            shape = RoundedCornerShape(9.dp),
+                            color = if (active) MaterialTheme.colorScheme.surface else Color.Transparent,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    title,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
 
-        OutlinedTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("Пароль (от 6 символов)") },
-            visualTransformation = PasswordVisualTransformation(),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
+                Spacer(Modifier.height(16.dp))
 
-        if (!errorMessage.isNullOrBlank()) {
-            Spacer(Modifier.height(10.dp))
-            Text(errorMessage, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-        }
-
-        Spacer(Modifier.height(20.dp))
-        Button(
-            onClick = {
-                if (isRegister) onRegister(email, password, username, displayName)
-                else onSignIn(email, password)
-            },
-            enabled = !isLoading,
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            shape = RoundedCornerShape(14.dp),
-        ) {
-            Text(if (isRegister) "Создать аккаунт по почте" else "Войти по почте")
-        }
-
-        Spacer(Modifier.height(12.dp))
-        TextButton(
-            onClick = { isRegister = !isRegister },
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        ) {
-            Text(if (isRegister) "Уже есть аккаунт? Войти" else "Нет аккаунта? Регистрация по email")
-        }
-
-        TextButton(
-            onClick = { showServerBox = !showServerBox },
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        ) {
-            Text(if (showServerBox) "Скрыть адрес сервера" else "Сервер: $serverUrl")
-        }
-
-        if (showServerBox) {
-            Spacer(Modifier.height(8.dp))
-            if (localBackendUrl != null) {
-                FilterChip(
-                    selected = serverDraft.trimEnd('/') == localBackendUrl,
-                    onClick = {
-                        serverDraft = localBackendUrl
-                        onChangeServerUrl(localBackendUrl)
-                    },
-                    label = { Text("Локальный Rust-сервер на телефоне") },
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text("Электронная почта") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(6.dp))
+
+                if (isRegister) {
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = displayName,
+                        onValueChange = { displayName = it },
+                        label = { Text("Имя") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = username,
+                        onValueChange = { username = it },
+                        label = { Text("Никнейм (без @)") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Пароль (от 6 символов)") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                if (!errorMessage.isNullOrBlank()) {
+                    Spacer(Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
+                    ) {
+                        Text(
+                            errorMessage,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = {
+                        if (isRegister) onRegister(email, password, username, displayName)
+                        else onSignIn(email, password)
+                    },
+                    enabled = !isLoading,
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Text(
+                        if (isLoading) "Подождите..." else if (isRegister) "Зарегистрироваться" else "Войти по почте",
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+
+                if (!isRegister) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            email = "demo@itd.open"
+                            password = "demo1234"
+                        },
+                        modifier = Modifier.fillMaxWidth().height(42.dp),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text("Тестовый аккаунт (demo@itd.open)", fontSize = 12.sp)
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
+                TextButton(
+                    onClick = { showServerBox = !showServerBox },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                ) {
+                    Text(
+                        if (showServerBox) "Скрыть настройки сервера" else "Сервер: $serverUrl",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        fontSize = 12.sp,
+                    )
+                }
+
+                if (showServerBox) {
+                    if (localBackendUrl != null) {
+                        FilterChip(
+                            selected = serverDraft.trimEnd('/') == localBackendUrl,
+                            onClick = {
+                                serverDraft = localBackendUrl
+                                onChangeServerUrl(localBackendUrl)
+                            },
+                            label = { Text("Локальный Rust-сервер на телефоне") },
+                        )
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    OutlinedTextField(
+                        value = serverDraft,
+                        onValueChange = {
+                            serverDraft = it
+                            onChangeServerUrl(it)
+                        },
+                        label = { Text("URL Rust-бэкенда") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
-            OutlinedTextField(
-                value = serverDraft,
-                onValueChange = {
-                    serverDraft = it
-                    onChangeServerUrl(it)
-                },
-                label = { Text("URL бэкенда (http://... или https://...)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 }
@@ -159,6 +292,8 @@ fun EmailAuthScreen(
 fun FeedScreen(
     posts: List<PostDto>,
     currentUserId: String,
+    activeFilter: String,
+    onSelectFilter: (String) -> Unit,
     onCreatePost: (String) -> Unit,
     onToggleLike: (String) -> Unit,
     onVotePoll: (String, String) -> Unit,
@@ -166,102 +301,194 @@ fun FeedScreen(
 ) {
     var draft by remember { mutableStateOf("") }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
     ) {
-        item {
-            Card(shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.padding(14.dp)) {
-                    OutlinedTextField(
-                        value = draft,
-                        onValueChange = { draft = it },
-                        placeholder = { Text("Что нового? Добавьте #хэштег") },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 2,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Button(
-                        onClick = {
-                            if (draft.isNotBlank()) {
-                                onCreatePost(draft.trim())
-                                draft = ""
-                            }
-                        },
-                        modifier = Modifier.align(Alignment.End),
-                        shape = RoundedCornerShape(12.dp),
-                    ) {
-                        Text("Опубликовать")
+        // ITD top bar + feed filter strip matching FeedView.tsx
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text("ИТД", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("all" to "Все посты", "following" to "Подписки", "polls" to "Опросы").forEach { (id, title) ->
+                        val selected = activeFilter == id
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onSelectFilter(id) },
+                            label = { Text(title, fontWeight = FontWeight.SemiBold) },
+                            shape = RoundedCornerShape(10.dp),
+                        )
                     }
                 }
             }
         }
 
-        items(posts, key = { it.id }) { post ->
-            Card(shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(post.author.avatarEmoji, style = MaterialTheme.typography.titleLarge)
-                            Spacer(Modifier.width(10.dp))
-                            Column {
-                                Text(post.author.displayName, fontWeight = FontWeight.SemiBold)
-                                Text(
-                                    "@${post.author.username} · ${post.author.pinLabel}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                        if (post.author.id != currentUserId) {
-                            TextButton(onClick = { onOpenDm(post.author.id) }) {
-                                Text("Написать")
-                            }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                ItdSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp)) {
+                        OutlinedTextField(
+                            value = draft,
+                            onValueChange = { draft = it },
+                            placeholder = { Text("Поделитесь мыслью, добавьте #хэштег...") },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            minLines = 2,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Button(
+                            onClick = {
+                                if (draft.isNotBlank()) {
+                                    onCreatePost(draft.trim())
+                                    draft = ""
+                                }
+                            },
+                            modifier = Modifier.align(Alignment.End),
+                            shape = RoundedCornerShape(11.dp),
+                        ) {
+                            Text("Опубликовать", fontWeight = FontWeight.SemiBold)
                         }
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Text(post.content, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
 
-                    post.poll?.let { poll ->
-                        Spacer(Modifier.height(10.dp))
-                        poll.options.forEach { opt ->
-                            val pct = if (poll.totalVotes > 0) (opt.votes * 100 / poll.totalVotes) else 0
-                            OutlinedButton(
-                                onClick = { onVotePoll(post.id, opt.id) },
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                                shape = RoundedCornerShape(10.dp),
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+            items(posts, key = { it.id }) { post ->
+                ItdSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                                    contentAlignment = Alignment.Center,
                                 ) {
-                                    Text(opt.label)
-                                    Text("$pct%")
+                                    Text(post.author.avatarEmoji, fontSize = 19.sp)
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            post.author.displayName,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        if (post.author.verified) {
+                                            Spacer(Modifier.width(4.dp))
+                                            Icon(
+                                                Icons.Default.Check,
+                                                contentDescription = "Подтверждён",
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(15.dp),
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        "@${post.author.username} · ${post.author.pinLabel}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            if (post.author.id != currentUserId) {
+                                TextButton(onClick = { onOpenDm(post.author.id) }) {
+                                    Text("Написать")
                                 }
                             }
                         }
-                    }
 
-                    Spacer(Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { onToggleLike(post.id) }) {
-                            Icon(
-                                imageVector = if (post.isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "Лайк",
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = highlightHashtags(post.content),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+
+                        post.poll?.let { poll ->
+                            Spacer(Modifier.height(12.dp))
+                            poll.options.forEach { opt ->
+                                val pct = if (poll.totalVotes > 0) (opt.votes * 100 / poll.totalVotes) else 0
+                                val isVoted = poll.votedOptionId == opt.id
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 3.dp)
+                                        .clickable { onVotePoll(post.id, opt.id) },
+                                    shape = RoundedCornerShape(11.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isVoted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                    ),
+                                ) {
+                                    Box(Modifier.fillMaxWidth()) {
+                                        Box(modifier = Modifier.matchParentSize()) {
+                                            if (pct > 0) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxHeight()
+                                                        .fillMaxWidth(pct / 100f)
+                                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                                                )
+                                            }
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            Text(
+                                                opt.label,
+                                                fontWeight = if (isVoted) FontWeight.SemiBold else FontWeight.Normal,
+                                            )
+                                            Text("$pct%", fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (post.isLiked) MaterialTheme.colorScheme.error.copy(alpha = 0.1f) else Color.Transparent,
+                                modifier = Modifier.clickable { onToggleLike(post.id) },
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        imageVector = if (post.isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                        contentDescription = "Лайк",
+                                        tint = if (post.isLiked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(5.dp))
+                                    Text("${post.likesCount}", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Text(
+                                "Комментарии: ${post.commentsCount} · Просмотры: ${post.viewsCount}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Text("${post.likesCount}")
-                        Spacer(Modifier.width(16.dp))
-                        Text(
-                            "Комментарии: ${post.commentsCount} · Просмотры: ${post.viewsCount}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 }
             }
@@ -279,26 +506,36 @@ fun ChatsListScreen(
     var roomTitle by remember { mutableStateOf("") }
     var roomDesc by remember { mutableStateOf("") }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         ) {
-            Text("Открытые чаты", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            TextButton(onClick = { showCreate = !showCreate }) {
-                Text(if (showCreate) "Отмена" else "+ Комната")
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Открытые чаты", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Button(
+                    onClick = { showCreate = !showCreate },
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text(if (showCreate) "Отмена" else "+ Комната", fontSize = 13.sp)
+                }
             }
         }
 
         if (showCreate) {
-            Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+            ItdSurfaceCard(Modifier.fillMaxWidth().padding(14.dp)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = roomTitle,
                         onValueChange = { roomTitle = it },
                         label = { Text("Название комнаты") },
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
@@ -306,6 +543,7 @@ fun ChatsListScreen(
                         onValueChange = { roomDesc = it },
                         label = { Text("Описание") },
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Button(
@@ -318,6 +556,7 @@ fun ChatsListScreen(
                             }
                         },
                         modifier = Modifier.align(Alignment.End),
+                        shape = RoundedCornerShape(10.dp),
                     ) {
                         Text("Создать в Портале")
                     }
@@ -327,24 +566,41 @@ fun ChatsListScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(chats, key = { it.id }) { chat ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().clickable { onSelectChat(chat) },
-                    shape = RoundedCornerShape(14.dp),
+                ItdSurfaceCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onSelectChat(chat) },
                 ) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(chat.avatarEmoji, style = MaterialTheme.typography.headlineSmall)
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(chat.avatarEmoji, fontSize = 22.sp)
+                        }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(chat.title, fontWeight = FontWeight.SemiBold)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(chat.title, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                Text(
+                                    if (chat.kind == "group") "#${chat.topicTag}" else "ЛС",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            Spacer(Modifier.height(2.dp))
                             Text(
                                 chat.lastMessage?.content ?: chat.description,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -357,6 +613,7 @@ fun ChatsListScreen(
 @Composable
 fun ChatDetailScreen(
     chat: ChatSummaryDto,
+    currentUserId: String,
     messages: List<ChatMessageDto>,
     isRecording: Boolean,
     onBack: () -> Unit,
@@ -369,47 +626,111 @@ fun ChatDetailScreen(
     var selectedFx by remember { mutableStateOf(VoiceEffectPreset.INTERCOM) }
     var showFxBar by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+                }
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(chat.avatarEmoji, fontSize = 18.sp)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(chat.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (chat.kind == "group") "Открытая комната · ${chat.membersCount} уч." else "Личный чат без ограничений",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-            Text("${chat.avatarEmoji} ${chat.title}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
 
         LazyColumn(
             modifier = Modifier.weight(1f).padding(horizontal = 14.dp),
+            contentPadding = PaddingValues(vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(messages, key = { it.id }) { msg ->
-                Card(shape = RoundedCornerShape(14.dp)) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(
-                            "${msg.sender.avatarEmoji} ${msg.sender.displayName}" +
-                                if (msg.burnAfterSec > 0) " · таймер ${msg.burnAfterSec}с" else "",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        msg.voice?.let { voice ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    "Голосовое (${voice.durationSec}с · FX: ${voice.effect})",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                if (!voice.audioDataUrl.isNullOrBlank()) {
-                                    TextButton(onClick = { onPlayVoice(voice.audioDataUrl) }) {
-                                        Text("Слушать")
+                val isOwn = msg.sender.id == currentUserId
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = if (isOwn) Alignment.End else Alignment.Start,
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (isOwn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                        border = if (isOwn) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.widthIn(max = 310.dp),
+                    ) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text(
+                                "${msg.sender.avatarEmoji} ${msg.sender.displayName}" +
+                                    if (msg.burnAfterSec > 0) " · 🔥 ${msg.burnAfterSec}с" else "",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isOwn) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.primary,
+                            )
+                            msg.voice?.let { voice ->
+                                Spacer(Modifier.height(6.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (!voice.audioDataUrl.isNullOrBlank()) {
+                                        FilledIconButton(
+                                            onClick = { onPlayVoice(voice.audioDataUrl) },
+                                            modifier = Modifier.size(34.dp),
+                                        ) {
+                                            Icon(Icons.Default.PlayArrow, contentDescription = "Слушать", modifier = Modifier.size(18.dp))
+                                        }
+                                        Spacer(Modifier.width(8.dp))
                                     }
+                                    Row(
+                                        modifier = Modifier.weight(1f).height(24.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        voice.waveform.take(16).forEach { bar ->
+                                            val frac = (bar.coerceIn(15, 100) / 100f)
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight(frac)
+                                                    .clip(RoundedCornerShape(2.dp))
+                                                    .background(
+                                                        if (isOwn) Color.White.copy(alpha = 0.8f)
+                                                        else MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                                                    ),
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        "${voice.durationSec}с · ${voice.effect}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isOwn) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
                             }
-                        }
-                        if (msg.content.isNotBlank()) {
-                            Text(msg.content, style = MaterialTheme.typography.bodyMedium)
+                            if (msg.content.isNotBlank()) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    msg.content,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (isOwn) Color.White else MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
                         }
                     }
                 }
@@ -417,73 +738,89 @@ fun ChatDetailScreen(
         }
 
         if (showFxBar) {
-            LazyRow(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             ) {
-                items(VoiceEffectPreset.entries) { preset ->
-                    FilterChip(
-                        selected = selectedFx == preset,
-                        onClick = { selectedFx = preset },
-                        label = { Text(preset.labelRu) },
-                    )
-                }
-                item {
-                    Button(
-                        onClick = { onToggleVoiceRecord(selectedFx, burnAfterSec) },
-                        colors = if (isRecording) {
-                            ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                        } else {
-                            ButtonDefaults.buttonColors()
-                        },
-                    ) {
-                        Text(if (isRecording) "Стоп и отправить" else "Запись FX")
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    items(VoiceEffectPreset.entries) { preset ->
+                        FilterChip(
+                            selected = selectedFx == preset,
+                            onClick = { selectedFx = preset },
+                            label = { Text(preset.labelRu) },
+                        )
+                    }
+                    item {
+                        Button(
+                            onClick = { onToggleVoiceRecord(selectedFx, burnAfterSec) },
+                            shape = RoundedCornerShape(10.dp),
+                            colors = if (isRecording) {
+                                ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                            } else {
+                                ButtonDefaults.buttonColors()
+                            },
+                        ) {
+                            Text(if (isRecording) "Стоп и отправить" else "Запись Rust FX")
+                        }
                     }
                 }
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         ) {
-            IconButton(onClick = {
-                burnAfterSec = when (burnAfterSec) {
-                    0 -> 30
-                    30 -> 300
-                    300 -> 3600
-                    else -> 0
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = {
+                    burnAfterSec = when (burnAfterSec) {
+                        0 -> 30
+                        30 -> 300
+                        300 -> 3600
+                        else -> 0
+                    }
+                }) {
+                    Icon(
+                        Icons.Default.Timer,
+                        contentDescription = "Таймер сгорания",
+                        tint = if (burnAfterSec > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            }) {
-                Icon(
-                    Icons.Default.Timer,
-                    contentDescription = "Таймер сгорания",
-                    tint = if (burnAfterSec > 0) MaterialTheme.colorScheme.error else LocalContentColor.current,
-                )
-            }
-            IconButton(onClick = { showFxBar = !showFxBar }) {
-                Icon(
-                    Icons.Default.GraphicEq,
-                    contentDescription = "Voice FX",
-                    tint = if (showFxBar || isRecording) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-                )
-            }
-            OutlinedTextField(
-                value = input,
-                onValueChange = { input = it },
-                placeholder = {
-                    Text(if (burnAfterSec > 0) "Сгорит через ${burnAfterSec}с..." else "Сообщение...")
-                },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-            )
-            IconButton(onClick = {
-                if (input.isNotBlank()) {
-                    onSendText(input.trim(), burnAfterSec)
-                    input = ""
+                IconButton(onClick = { showFxBar = !showFxBar }) {
+                    Icon(
+                        Icons.Default.GraphicEq,
+                        contentDescription = "Rust Voice FX",
+                        tint = if (showFxBar || isRecording) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            }) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Отправить")
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    placeholder = {
+                        Text(if (burnAfterSec > 0) "Сгорит через ${burnAfterSec}с..." else "Сообщение...")
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    singleLine = true,
+                )
+                Spacer(Modifier.width(6.dp))
+                FilledIconButton(
+                    onClick = {
+                        if (input.isNotBlank()) {
+                            onSendText(input.trim(), burnAfterSec)
+                            input = ""
+                        }
+                    },
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Отправить")
+                }
             }
         }
     }
@@ -500,39 +837,46 @@ fun PortalScreen(
     var roomDesc by remember { mutableStateOf("") }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Открытый Портал комнат", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Все комнаты доступны без инвайтов и подписок.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                TextButton(onClick = { showCreate = !showCreate }) {
-                    Text(if (showCreate) "Отмена" else "+ Комната")
+            ItdSurfaceCard(Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Открытый Портал", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Вход в любую комнату в один клик — без инвайтов и подписок.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Button(
+                        onClick = { showCreate = !showCreate },
+                        shape = RoundedCornerShape(11.dp),
+                    ) {
+                        Text(if (showCreate) "Скрыть" else "+ Комната")
+                    }
                 }
             }
         }
         if (showCreate) {
             item {
-                Card(shape = RoundedCornerShape(16.dp)) {
+                ItdSurfaceCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = roomTitle,
                             onValueChange = { roomTitle = it },
                             label = { Text("Название комнаты") },
                             singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         OutlinedTextField(
@@ -540,6 +884,7 @@ fun PortalScreen(
                             onValueChange = { roomDesc = it },
                             label = { Text("Описание") },
                             singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Button(
@@ -552,6 +897,7 @@ fun PortalScreen(
                                 }
                             },
                             modifier = Modifier.align(Alignment.End),
+                            shape = RoundedCornerShape(10.dp),
                         ) {
                             Text("Создать в Портале")
                         }
@@ -560,17 +906,34 @@ fun PortalScreen(
             }
         }
         items(rooms, key = { it.id }) { room ->
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable { onEnterRoom(room) },
-                shape = RoundedCornerShape(16.dp),
+            ItdSurfaceCard(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onEnterRoom(room) },
             ) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(room.avatarEmoji, style = MaterialTheme.typography.headlineMedium)
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(room.avatarEmoji, fontSize = 23.sp)
+                    }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(room.title, fontWeight = FontWeight.Bold)
-                        Text("#${room.topicTag} · ${room.membersCount} уч.", style = MaterialTheme.typography.bodySmall)
-                        Text(room.description, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                        Text(
+                            "#${room.topicTag} · ${room.membersCount} уч.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            room.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                        )
                     }
                 }
             }
@@ -598,55 +961,104 @@ fun ProfileScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+            .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("${user.avatarEmoji} ${user.displayName}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("@${user.username} · ${user.email}", style = MaterialTheme.typography.bodySmall)
+        ItdSurfaceCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(58.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(user.avatarEmoji, fontSize = 28.sp)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(user.displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(
+                            "@${user.username} · ${user.email}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            "${user.postsCount} пост. · ${user.followersCount} подп. · ${user.followingCount} подписок",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
 
-        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Имя") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(value = bio, onValueChange = { bio = it }, label = { Text("О себе") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Имя") },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = bio,
+                    onValueChange = { bio = it },
+                    label = { Text("О себе") },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(avatars) { a ->
-                FilterChip(selected = emoji == a, onClick = { emoji = a }, label = { Text(a) })
-            }
-        }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(pins) { p ->
-                FilterChip(selected = pin == p, onClick = { pin = p }, label = { Text(p) })
-            }
-        }
+                Text("Клан-аватар (бесплатно)", style = MaterialTheme.typography.labelMedium)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(avatars) { a ->
+                        FilterChip(selected = emoji == a, onClick = { emoji = a }, label = { Text(a) })
+                    }
+                }
+                Text("Значок профиля", style = MaterialTheme.typography.labelMedium)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(pins) { p ->
+                        FilterChip(selected = pin == p, onClick = { pin = p }, label = { Text(p) })
+                    }
+                }
 
-        if (localBackendUrl != null) {
-            FilterChip(
-                selected = serverDraft.trimEnd('/') == localBackendUrl,
-                onClick = {
-                    serverDraft = localBackendUrl
-                    onChangeServerUrl(localBackendUrl)
-                },
-                label = { Text("Встроенный Rust-сервер ($localBackendUrl)") },
-            )
-        }
+                if (localBackendUrl != null) {
+                    FilterChip(
+                        selected = serverDraft.trimEnd('/') == localBackendUrl,
+                        onClick = {
+                            serverDraft = localBackendUrl
+                            onChangeServerUrl(localBackendUrl)
+                        },
+                        label = { Text("Встроенный Rust-сервер ($localBackendUrl)") },
+                    )
+                }
 
-        OutlinedTextField(
-            value = serverDraft,
-            onValueChange = {
-                serverDraft = it
-                onChangeServerUrl(it)
-            },
-            label = { Text("URL сервера бэкенда") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
+                OutlinedTextField(
+                    value = serverDraft,
+                    onValueChange = {
+                        serverDraft = it
+                        onChangeServerUrl(it)
+                    },
+                    label = { Text("URL Rust-сервера бэкенда") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = { onSaveProfile(name.trim(), bio.trim(), emoji, pin) }) {
-                Text("Сохранить")
-            }
-            OutlinedButton(onClick = onLogout) {
-                Text("Выйти")
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = { onSaveProfile(name.trim(), bio.trim(), emoji, pin) },
+                        shape = RoundedCornerShape(11.dp),
+                    ) {
+                        Text("Сохранить")
+                    }
+                    OutlinedButton(
+                        onClick = onLogout,
+                        shape = RoundedCornerShape(11.dp),
+                    ) {
+                        Text("Выйти")
+                    }
+                }
             }
         }
     }

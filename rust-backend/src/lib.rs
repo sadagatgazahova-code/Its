@@ -1,6 +1,7 @@
 pub mod auth;
 pub mod store;
 pub mod validation;
+pub mod voice_dsp;
 pub mod zip;
 
 include!(concat!(env!("OUT_DIR"), "/embedded_assets.rs"));
@@ -888,9 +889,9 @@ pub fn start_embedded_background(data_dir: PathBuf, port: u16) -> bool {
 
 #[cfg(target_os = "android")]
 mod android_jni {
-    use super::{start_embedded_background, EMBEDDED_SERVER_RUNNING};
-    use jni::objects::{JClass, JString};
-    use jni::sys::{jboolean, jint, JNI_FALSE, JNI_TRUE};
+    use super::{start_embedded_background, voice_dsp, EMBEDDED_SERVER_RUNNING};
+    use jni::objects::{JClass, JFloatArray, JString, ReleaseMode};
+    use jni::sys::{jboolean, jfloat, jint, JNI_FALSE, JNI_TRUE};
     use jni::JNIEnv;
     use std::path::PathBuf;
     use std::sync::atomic::Ordering;
@@ -928,5 +929,86 @@ mod android_jni {
         } else {
             JNI_FALSE
         }
+    }
+
+    fn with_float_array<F>(env: &mut JNIEnv, samples: &JFloatArray, f: F)
+    where
+        F: FnOnce(&mut [f32]),
+    {
+        if let Ok(mut elems) =
+            unsafe { env.get_array_elements(samples, ReleaseMode::CopyBack) }
+        {
+            let len = elems.len();
+            let ptr = elems.as_mut_ptr();
+            if !ptr.is_null() && len > 0 {
+                let slice = unsafe { std::slice::from_raw_parts_mut(ptr, len) };
+                f(slice);
+            }
+        }
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_com_itdopen_app_audio_VoiceEngine_ringMod(
+        mut env: JNIEnv,
+        _obj: JClass,
+        samples: JFloatArray,
+        sample_rate: jint,
+        carrier_hz: jfloat,
+        mix: jfloat,
+    ) {
+        with_float_array(&mut env, &samples, |slice| {
+            voice_dsp::ring_mod(slice, sample_rate, carrier_hz, mix);
+        });
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_com_itdopen_app_audio_VoiceEngine_intercom(
+        mut env: JNIEnv,
+        _obj: JClass,
+        samples: JFloatArray,
+        sample_rate: jint,
+    ) {
+        with_float_array(&mut env, &samples, |slice| {
+            voice_dsp::intercom(slice, sample_rate);
+        });
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_com_itdopen_app_audio_VoiceEngine_echo(
+        mut env: JNIEnv,
+        _obj: JClass,
+        samples: JFloatArray,
+        sample_rate: jint,
+        delay_sec: jfloat,
+        decay: jfloat,
+    ) {
+        with_float_array(&mut env, &samples, |slice| {
+            voice_dsp::echo(slice, sample_rate, delay_sec, decay);
+        });
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_com_itdopen_app_audio_VoiceEngine_pitchShift(
+        mut env: JNIEnv,
+        _obj: JClass,
+        samples: JFloatArray,
+        semitones: jfloat,
+    ) {
+        with_float_array(&mut env, &samples, |slice| {
+            voice_dsp::pitch_shift(slice, semitones);
+        });
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_com_itdopen_app_audio_VoiceEngine_bitCrush(
+        mut env: JNIEnv,
+        _obj: JClass,
+        samples: JFloatArray,
+        bits: jint,
+        hold: jint,
+    ) {
+        with_float_array(&mut env, &samples, |slice| {
+            voice_dsp::bit_crush(slice, bits, hold);
+        });
     }
 }

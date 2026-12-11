@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { buildZipBuffer, collectAndroidFiles } from './zip';
 
-test('collectAndroidFiles collects full Kotlin, C++ NDK, and Gradle project files', () => {
+test('collectAndroidFiles collects full Kotlin, Rust JNI bridge, and Gradle project files', () => {
   const androidRoot = path.resolve(process.cwd(), 'android');
   const files = collectAndroidFiles(androidRoot);
   const paths = files.map((f) => f.path);
@@ -13,9 +13,12 @@ test('collectAndroidFiles collects full Kotlin, C++ NDK, and Gradle project file
   assert.ok(paths.includes('gradle/wrapper/gradle-wrapper.properties'));
   assert.ok(paths.includes('app/build.gradle.kts'));
   assert.ok(paths.includes('app/src/main/AndroidManifest.xml'));
-  assert.ok(paths.includes('app/src/main/cpp/voice_engine.cpp'));
+  assert.ok(!paths.includes('app/src/main/cpp/voice_engine.cpp'));
   assert.ok(paths.includes('app/src/main/java/com/itdopen/app/MainActivity.kt'));
+  assert.ok(paths.includes('app/src/main/java/com/itdopen/app/audio/VoiceEngine.kt'));
   assert.ok(paths.includes('app/src/main/java/com/itdopen/app/audio/AndroidVoiceRecorder.kt'));
+  assert.ok(paths.includes('app/src/main/java/com/itdopen/app/server/RustBackend.kt'));
+  assert.ok(paths.includes('app/src/main/res/drawable/ic_launcher.xml'));
   assert.ok(files.every((f) => f.size > 0 && !f.path.includes('..')));
 });
 
